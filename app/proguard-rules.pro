@@ -1,0 +1,1 @@
+-keep class com.custom.s25ultraspoof.MainHook { *; }
