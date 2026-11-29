@@ -24,8 +24,9 @@ jobs:
                   <meta-data {a}name="xposeddescription" {a}value="Spoof Product Name Model Name dan Foto Perangkat ke Galaxy S25 Ultra" />
                   <meta-data {a}name="xposedminversion" {a}value="100" />
               </application>
-          </manifest>"""
-          open("app/src/main/AndroidManifest.xml", "w").write(xml)
+          </manifest>""".strip()
+          lines = [line.lstrip() for line in xml.splitlines()]
+          open("app/src/main/AndroidManifest.xml", "w").write("\n".join(lines))
           '
 
       - name: Set up JDK 17
