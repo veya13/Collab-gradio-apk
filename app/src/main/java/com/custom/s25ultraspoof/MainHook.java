@@ -33,8 +33,8 @@ public class MainHook extends XposedModule {
     private static final String TARGET_DEVICE_CODE = "pa3q";
     private static Bitmap cachedS25Bitmap = null;
 
-    public MainHook(XposedInterface base, ModuleLoadedParam param) {
-        super(base, param);
+    public MainHook() {
+        super();
     }
 
     @Override
