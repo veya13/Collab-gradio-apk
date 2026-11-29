@@ -29,4 +29,5 @@ android {
 
 dependencies {
     compileOnly("io.github.libxposed:api:101.0.0")
+    compileOnly("androidx.annotation:annotation:1.9.1")
 }
