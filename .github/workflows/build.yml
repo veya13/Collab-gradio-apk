@@ -1,41 +1,86 @@
 name: Build S25 Ultra Spoof Vector APK
-
 on:
   push:
-    branches:
-      - main
-      - master
+    branches: [ main, master ]
   workflow_dispatch:
-
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v4
-
-      - name: Generate Valid AndroidManifest
+      - uses: actions/checkout@v4
+      - name: Setup Files
         run: |
-          echo "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4KPG1hbmlmZXN0IHhtbG5zOmFuZHJvaWQ9Imh0dHA6Ly9zY2hlbWFzLmFuZHJvaWQuY29tL2Fway9yZXMvYW5kcm9pZCI+CiAgICA8YXBwbGljYXRpb24gYW5kcm9pZDpsYWJlbD0iUzI1IFVsdHJhIFNwb29mIiBhbmRyb2lkOmhhc0NvZGU9InRydWUiPgogICAgICAgIDxtZXRhLWRhdGEgYW5kcm9pZDpuYW1lPSJ4cG9zZWRtb2R1bGUiIGFuZHJvaWQ6dmFsdWU9InRydWUiIC8+CiAgICAgICAgPG1ldGEtZGF0YSBhbmRyb2lkOm5hbWU9Inhwb3NlZGRlc2NyaXB0aW9uIiBhbmRyb2lkOnZhbHVlPSJTcG9vZiBTMjUgVWx0cmEiIC8+CiAgICAgICAgPG1ldGEtZGF0YSBhbmRyb2lkOm5hbWU9Inhwb3NlZG1pbnZlcnNpb24iIGFuZHJvaWQ6dmFsdWU9IjEwMCIgLz4KICAgIDwvYXBwbGljYXRpb24+CjwvbWFuaWZlc3Q+Cg==" | base64 -d > app/src/main/AndroidManifest.xml
-          cat app/src/main/AndroidManifest.xml
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          java-version: '17'
-          distribution: 'temurin'
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.10.2'
-
-      - name: Build Debug APK
-        run: gradle assembleDebug
-
-      - name: Upload APK Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: S25UltraSpoof-OneUI9-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          mkdir -p app/src/main/assets app/src/main/java/com/custom/s25ultraspoof
+          echo "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4KPG1hbmlmZXN0IHhtbG5zOmFuZHJvaWQ9Imh0dHA6Ly9zY2hlbWFzLmFuZHJvaWQuY29tL2Fway9yZXMvYW5kcm9pZCI+CiAgICA8YXBwbGljYXRpb24gYW5kcm9pZDpsYWJlbD0iUzI1IFVsdHJhIFNwb29mIiBhbmRyb2lkOmhhc0NvZGU9InRydWUiPgogICAgICAgIDxtZXRhLWRhdGEgYW5kcm9pZDpuYW1lPSJ4cG9zZWRtb2R1bGUiIGFuZHJvaWQ6dmFsdWU9InRydWUiIC8+CiAgICAgICAgPG1ldGEtZGF0YSBhbmRyb2lkOm5hbWU9Inhwb3NlZGRlc2NyaXB0aW9uIiBhbmRyb2lkOnZhbHVlPSJTcG9vZiBTMjUgVWx0cmEiIC8+CiAgICAgICAgPG1ldGEtZGF0YSBhbmRyb2lkOm5hbWU9Inhwb3NlZG1pbnZlcnNpb24iIGFuZHJvaWQ6dmFsdWU9IjgyIiAvPgogICAgPC9hcHBsaWNhdGlvbj4KPC9tYW5pZmVzdD4K" | base64 -d > app/src/main/AndroidManifest.xml
+          echo "com.custom.s25ultraspoof.MainHook" > app/src/main/assets/xposed_init
+          echo "cGx1Z2luTWFuYWdlbWVudCB7IHJlcG9zaXRvcmllcyB7IGdvb2dsZSgpOyBtYXZlbkNlbnRyYWwoKTsgZ3JhZGxlUGx1Z2luUG9ydGFsKCkgfSB9CmRlcGVuZGVuY3lSZXNvbHV0aW9uTWFuYWdlbWVudCB7IHJlcG9zaXRvcmllc01vZGUuc2V0KFJlcG9zaXRvcmllc01vZGUuRkFJTF9PTl9QUk9KRUNUX1JFUE9TKTsgcmVwb3NpdG9yaWVzIHsgZ29vZ2xlKCk7IG1hdmVuQ2VudHJhbCgpOyBtYXZlbigiaHR0cHM6Ly9hcGkueHBvc2VkLmluZm8vIikgfSB9CnJvb3RQcm9qZWN0Lm5hbWUgPSAiUzI1VWx0cmFTcG9vZiIKaW5jbHVkZSgiOmFwcCIpCg==" | base64 -d > settings.gradle.kts
+          echo "cGx1Z2lucyB7IGlkKCJjb20uYW5kcm9pZC5hcHBsaWNhdGlvbiIpIH0KYW5kcm9pZCB7IG5hbWVzcGFjZSA9ICJjb20uY3VzdG9tLnMyNXVsdHJhc3Bvb2YiOyBjb21waWxlU2RrID0gMzU7IGRlZmF1bHRDb25maWcgeyBhcHBsaWNhdGlvbklkID0gImNvbS5jdXN0b20uczI1dWx0cmFzcG9vZiI7IG1pblNkayA9IDMxOyB0YXJnZXRTZGsgPSAzNTsgdmVyc2lvbkNvZGUgPSAxOyB2ZXJzaW9uTmFtZSA9ICIxLjAiIH07IGNvbXBpbGVPcHRpb25zIHsgc291cmNlQ29tcGF0aWJpbGl0eSA9IEphdmFWZXJzaW9uLlZFUlNJT05fMTc7IHRhcmdldENvbXBhdGliaWxpdHkgPSBKYXZhVmVyc2lvbi5WRVJTSU9OXzE3IH0gfQpkZXBlbmRlbmNpZXMgeyBjb21waWxlT25seSgiZGUucm9idi5hbmRyb2lkLnhwb3NlZDphcGk6ODIiKSB9Cg==" | base64 -d > app/build.gradle.kts
+      - name: Write Java
+        run: |
+          cat << 'EOF' > app/src/main/java/com/custom/s25ultraspoof/MainHook.java
+          package com.custom.s25ultraspoof;
+          import android.content.*;
+          import android.content.res.Resources;
+          import android.graphics.*;
+          import android.graphics.drawable.*;
+          import android.os.*;
+          import android.widget.ImageView;
+          import java.io.*;
+          import java.lang.reflect.*;
+          import de.robv.android.xposed.*;
+          import de.robv.android.xposed.callbacks.XC_LoadPackage;
+          public class MainHook implements IXposedHookLoadPackage {
+              public void handleLoadPackage(XC_LoadPackage.LoadPackageParam lp) {
+                  if (!"com.android.settings".equals(lp.packageName)) return;
+                  XposedHelpers.setStaticObjectField(Build.class, "MODEL", "SM-S938B");
+                  XposedHelpers.setStaticObjectField(Build.class, "PRODUCT", "pa3q");
+                  XposedHelpers.setStaticObjectField(Build.class, "DEVICE", "pa3q");
+                  Class<?> sp = XposedHelpers.findClassIfExists("android.os.SystemProperties", lp.classLoader);
+                  if (sp != null) XposedBridge.hookAllMethods(sp, "get", new XC_MethodHook() {
+                      protected void afterHookedMethod(MethodHookParam p) {
+                          if (p.args != null && Array.getLength(p.args) > 0 && Array.get(p.args, 0) instanceof String) {
+                              String k = (String) Array.get(p.args, 0);
+                              if (k.endsWith(".model")) p.setResult("SM-S938B");
+                              else if (k.contains("marketname") || k.contains("marketing_name")) p.setResult("Galaxy S25 Ultra");
+                              else if (k.endsWith(".name") || k.endsWith(".device")) p.setResult("pa3q");
+                          }
+                      }
+                  });
+                  String[] cls = {"com.samsung.android.settings.deviceinfo.aboutphone.SecMyDeviceInfoFragment","com.samsung.android.settings.deviceinfo.aboutphone.DeviceInfoHeaderPreferenceController","com.samsung.android.settings.deviceinfo.aboutphone.ModelNamePreferenceController","com.samsung.android.settings.deviceinfo.aboutphone.ProductNamePreferenceController"};
+                  for (String c : cls) {
+                      Class<?> z = XposedHelpers.findClassIfExists(c, lp.classLoader);
+                      if (z == null) continue;
+                      for (Method m : z.getDeclaredMethods()) {
+                          String n = m.getName().toLowerCase();
+                          if (m.getReturnType() == String.class && (n.contains("model") || n.contains("product") || n.contains("market") || n.contains("device")))
+                              XposedBridge.hookMethod(m, new XC_MethodHook() { protected void afterHookedMethod(MethodHookParam p) { Object r = p.getResult(); if (r instanceof String) { String s = (String) r; if (s.startsWith("SM-")) p.setResult(s.contains("/DS") ? "SM-S938B/DS" : "SM-S938B"); else if (s.contains("S21") || s.contains("S26") || s.contains("Galaxy")) p.setResult("Galaxy S25 Ultra"); } } });
+                          if (n.contains("image") || n.contains("icon") || n.contains("header"))
+                              XposedBridge.hookMethod(m, new XC_MethodHook() { protected void beforeHookedMethod(MethodHookParam p) { try { Context ctx = (Context) XposedHelpers.callMethod(p.thisObject, "getContext"); if (ctx != null) saveImg(ctx); } catch (Throwable ignored) {} } });
+                      }
+                  }
+                  XposedBridge.hookAllMethods(Resources.class, "getDrawable", new XC_MethodHook() {
+                      protected void afterHookedMethod(MethodHookParam p) {
+                          if (p.args != null && Array.getLength(p.args) > 0 && Array.get(p.args, 0) instanceof Integer) {
+                              Resources r = (Resources) p.thisObject;
+                              try { String e = r.getResourceEntryName((Integer) Array.get(p.args, 0)).toLowerCase(); if (e.contains("device_image") || e.contains("about_phone_device") || e.contains("sec_device_info")) p.setResult(new BitmapDrawable(r, bmp())); } catch (Throwable ignored) {}
+                          }
+                      }
+                  });
+                  XposedBridge.hookAllMethods(ImageView.class, "setImageDrawable", new XC_MethodHook() {
+                      protected void beforeHookedMethod(MethodHookParam p) {
+                          ImageView iv = (ImageView) p.thisObject;
+                          if (iv.getId() > 0) try { String e = iv.getResources().getResourceEntryName(iv.getId()).toLowerCase(); if (e.contains("device_image") || e.contains("phone_image")) Array.set(p.args, 0, new BitmapDrawable(iv.getResources(), bmp())); } catch (Throwable ignored) {}
+                      }
+                  });
+              }
+              static void saveImg(Context c) { Bitmap b = bmp(); for (File d : new File[]{c.getFilesDir(), c.getCacheDir()}) if (d != null) for (String n : new String[]{"DeviceImage.png","device_image.png"}) try (FileOutputStream f = new FileOutputStream(new File(d, n))) { b.compress(Bitmap.CompressFormat.PNG, 100, f); } catch (Throwable ignored) {} }
+              static Bitmap bmp() { File sd = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "s25_ultra.png"); if (sd.exists()) { Bitmap b = BitmapFactory.decodeFile(sd.getAbsolutePath()); if (b != null) return b; } Bitmap b = Bitmap.createBitmap(400, 650, Bitmap.Config.ARGB_8888); Canvas c = new Canvas(b); Paint p = new Paint(1); p.setColor(0xFF3B4859); c.drawRoundRect(new RectF(30,20,370,630), 40, 40, p); p.setColor(0xFF0D1015); c.drawCircle(110,110,32,p); c.drawCircle(110,200,32,p); c.drawCircle(110,290,32,p); return b; }
+          }
+          EOF
+      - uses: actions/setup-java@v4
+        with: { java-version: '17', distribution: 'temurin' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.10.2' }
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: S25UltraSpoof-OneUI9-APK, path: app/build/outputs/apk/debug/app-debug.apk }
