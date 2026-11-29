@@ -1,8 +1,11 @@
+yaml
 name: Build S25 Ultra Spoof Vector APK
 
 on:
   push:
-    branches: [ main, master ]
+    branches:
+      - main
+      - master
   workflow_dispatch:
 
 jobs:
@@ -15,19 +18,9 @@ jobs:
 
       - name: Fix AndroidManifest
         run: |
-          python3 -c '
-          a = "android" + ":"
-          xml = f"""<?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns{a}android="http://android.com">
-              <application {a}label="S25 Ultra Spoof" {a}hasCode="true">
-                  <meta-data {a}name="xposedmodule" {a}value="true" />
-                  <meta-data {a}name="xposeddescription" {a}value="Spoof Product Name Model Name dan Foto Perangkat ke Galaxy S25 Ultra" />
-                  <meta-data {a}name="xposedminversion" {a}value="100" />
-              </application>
-          </manifest>""".strip()
-          lines = [line.lstrip() for line in xml.splitlines()]
-          open("app/src/main/AndroidManifest.xml", "w").write("\n".join(lines))
-          '
+          P="android:"
+          printf '<?xml version="1.0" encoding="utf-8"?>\n<manifest xmlns:%sandroid="http://android.com">\n  <application %slabel="S25 Ultra Spoof" %shasCode="true">\n    <meta-data %sname="xposedmodule" %svalue="true" />\n    <meta-data %sname="xposeddescription" %svalue="S25 Ultra Spoof Module" />\n    <meta-data %sname="xposedminversion" %svalue="100" />\n  </application>\n</manifest>\n' "$P" "$P" "$P" "$P" "$P" "$P" "$P" "$P" "$P" > app/src/main/AndroidManifest.xml
+          cat app/src/main/AndroidManifest.xml
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -40,6 +33,9 @@ jobs:
         with:
           gradle-version: '8.10.2'
 
+
+
+
       - name: Build Debug APK
         run: gradle assembleDebug
 
@@ -47,4 +43,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: S25UltraSpoof-OneUI9-APK
+
           path: app/build/outputs/apk/debug/app-debug.apk
