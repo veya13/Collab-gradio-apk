@@ -24,9 +24,6 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import io.github.libxposed.api.XposedInterface;
 import io.github.libxposed.api.XposedModule;
-import io.github.libxposed.api.annotations.AfterInvocation;
-import io.github.libxposed.api.annotations.BeforeInvocation;
-import io.github.libxposed.api.annotations.XposedHooker;
 
 public class MainHook extends XposedModule {
     private static final String TARGET_PRODUCT_NAME = "Galaxy S25 Ultra";
@@ -74,9 +71,7 @@ public class MainHook extends XposedModule {
         } catch (Throwable ignored) {}
     }
 
-    @XposedHooker
     public static class SystemPropsHooker implements Hooker {
-        @AfterInvocation
         public static void after(@NonNull AfterHookCallback callback) {
             Object argsObj = callback.getArgs();
             if (argsObj == null || Array.getLength(argsObj) == 0) return;
@@ -121,9 +116,7 @@ public class MainHook extends XposedModule {
             } catch (Throwable ignored) {}
         }
     }
-    @XposedHooker
     public static class TextOverrideHooker implements Hooker {
-        @AfterInvocation
         public static void after(@NonNull AfterHookCallback callback) {
             Object res = callback.getResult();
             if (!(res instanceof String)) return;
@@ -136,9 +129,7 @@ public class MainHook extends XposedModule {
         }
     }
 
-    @XposedHooker
     public static class HeaderImageHooker implements Hooker {
-        @BeforeInvocation
         public static void before(@NonNull BeforeHookCallback callback) {
             Object thiz = callback.getThisObject();
             if (thiz == null) return;
@@ -160,9 +151,7 @@ public class MainHook extends XposedModule {
         } catch (Throwable ignored) {}
     }
 
-    @XposedHooker
     public static class ResourceDrawableHooker implements Hooker {
-        @AfterInvocation
         public static void after(@NonNull AfterHookCallback callback) {
             Object argsObj = callback.getArgs();
             if (argsObj == null || Array.getLength(argsObj) == 0) return;
@@ -180,9 +169,7 @@ public class MainHook extends XposedModule {
         }
     }
 
-    @XposedHooker
     public static class ImageViewHooker implements Hooker {
-        @BeforeInvocation
         public static void before(@NonNull BeforeHookCallback callback) {
             Object thiz = callback.getThisObject();
             if (!(thiz instanceof ImageView)) return;
