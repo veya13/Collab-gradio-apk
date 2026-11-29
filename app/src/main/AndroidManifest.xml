@@ -10,13 +10,10 @@
             android:value="true" />
         <meta-data
             android:name="xposeddescription"
-            android:value="Spoof Product Name, Model Name, dan Foto Perangkat ke Galaxy S25 Ultra di One UI 9.0/9.5" />
+            android:value="Spoof Product Name, Model Name, dan Foto Perangkat ke Galaxy S25 Ultra" />
         <meta-data
             android:name="xposedminversion"
             android:value="100" />
-        <meta-data
-            android:name="xposedscope"
-            android:resource="@array/xposed_scope" />
     </application>
 
 </manifest>
