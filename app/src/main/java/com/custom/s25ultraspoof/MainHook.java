@@ -15,13 +15,14 @@ import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.Environment;
 import android.widget.ImageView;
-import androidx.annotation.NonNull;
+
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
-import java.lang.reflect.Array;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.List;
+
 import io.github.libxposed.api.XposedInterface;
 import io.github.libxposed.api.XposedModule;
 
@@ -32,12 +33,12 @@ public class MainHook extends XposedModule {
     private static final String TARGET_DEVICE_CODE = "pa3q";
     private static Bitmap cachedS25Bitmap = null;
 
-    public MainHook(@NonNull XposedInterface base, @NonNull ModuleLoadedParam param) {
+    public MainHook(XposedInterface base, ModuleLoadedParam param) {
         super(base, param);
     }
 
     @Override
-    public void onPackageLoaded(@NonNull PackageLoadedParam param) {
+    public void onPackageLoaded(PackageLoadedParam param) {
         super.onPackageLoaded(param);
         if (!"com.android.settings".equals(param.getPackageName()) || !param.isFirstPackage()) return;
         spoofBuildFields();
@@ -66,33 +67,30 @@ public class MainHook extends XposedModule {
         try {
             Class<?> sysProps = cl.loadClass("android.os.SystemProperties");
             for (Method m : sysProps.getDeclaredMethods()) {
-                if ("get".equals(m.getName())) hook(m, SystemPropsHooker.class);
+                if ("get".equals(m.getName())) {
+                    hook(m).intercept(chain -> {
+                        List<Object> args = chain.getArgs();
+                        if (args != null && !args.isEmpty() && args.get(0) instanceof String) {
+                            switch ((String) args.get(0)) {
+                                case "ro.product.model": case "ro.product.vendor.model":
+                                case "ro.product.system.model": case "ro.product.odm.model":
+                                case "ro.product.system_ext.model": case "ro.boot.em.model":
+                                    return TARGET_MODEL_CODE;
+                                case "ro.product.marketname": case "ro.product.vendor.marketname":
+                                case "ro.product.system.marketname": case "ro.config.marketing_name":
+                                    return TARGET_PRODUCT_NAME;
+                                case "ro.product.name": case "ro.product.device": case "ro.product.vendor.device":
+                                    return TARGET_DEVICE_CODE;
+                                case "ril.product_code":
+                                    return "SM-S938BZKDXID";
+                            }
+                        }
+                        return chain.proceed();
+                    });
+                }
             }
         } catch (Throwable ignored) {}
     }
-
-    public static class SystemPropsHooker implements Hooker {
-        public static void after(@NonNull AfterHookCallback callback) {
-            Object argsObj = callback.getArgs();
-            if (argsObj == null || Array.getLength(argsObj) == 0) return;
-            Object firstArg = Array.get(argsObj, 0);
-            if (!(firstArg instanceof String)) return;
-            switch ((String) firstArg) {
-                case "ro.product.model": case "ro.product.vendor.model":
-                case "ro.product.system.model": case "ro.product.odm.model":
-                case "ro.product.system_ext.model": case "ro.boot.em.model":
-                    callback.setResult(TARGET_MODEL_CODE); break;
-                case "ro.product.marketname": case "ro.product.vendor.marketname":
-                case "ro.product.system.marketname": case "ro.config.marketing_name":
-                    callback.setResult(TARGET_PRODUCT_NAME); break;
-                case "ro.product.name": case "ro.product.device": case "ro.product.vendor.device":
-                    callback.setResult(TARGET_DEVICE_CODE); break;
-                case "ril.product_code":
-                    callback.setResult("SM-S938BZKDXID"); break;
-            }
-        }
-    }
-
     private void hookOneUI9DeviceInfo(ClassLoader cl) {
         String[] classes = {
             "com.samsung.android.settings.deviceinfo.aboutphone.SecMyDeviceInfoFragment",
@@ -107,35 +105,32 @@ public class MainHook extends XposedModule {
                 for (Method m : clazz.getDeclaredMethods()) {
                     String name = m.getName().toLowerCase();
                     if (m.getReturnType() == String.class && (name.contains("model") || name.contains("product") || name.contains("market") || name.contains("devicename"))) {
-                        hook(m, TextOverrideHooker.class);
+                        hook(m).intercept(chain -> {
+                            Object res = chain.proceed();
+                            if (res instanceof String) {
+                                String val = (String) res;
+                                if (val.contains("SM-G998") || val.contains("SM-S94") || val.startsWith("SM-")) {
+                                    return val.contains("/DS") ? TARGET_MODEL_NAME : TARGET_MODEL_CODE;
+                                } else if (val.contains("S21") || val.contains("S26") || val.contains("Galaxy")) {
+                                    return TARGET_PRODUCT_NAME;
+                                }
+                            }
+                            return res;
+                        });
                     }
                     if (name.contains("image") || name.contains("icon") || name.contains("photo") || name.contains("header")) {
-                        hook(m, HeaderImageHooker.class);
+                        hook(m).intercept(chain -> {
+                            Object thiz = chain.getThisObject();
+                            if (thiz != null) {
+                                try {
+                                    Context ctx = (Context) thiz.getClass().getMethod("getContext").invoke(thiz);
+                                    if (ctx != null) overwriteCachedDeviceImages(ctx);
+                                } catch (Throwable ignored) {}
+                            }
+                            return chain.proceed();
+                        });
                     }
                 }
-            } catch (Throwable ignored) {}
-        }
-    }
-    public static class TextOverrideHooker implements Hooker {
-        public static void after(@NonNull AfterHookCallback callback) {
-            Object res = callback.getResult();
-            if (!(res instanceof String)) return;
-            String val = (String) res;
-            if (val.contains("SM-G998") || val.contains("SM-S94") || val.startsWith("SM-")) {
-                callback.setResult(val.contains("/DS") ? TARGET_MODEL_NAME : TARGET_MODEL_CODE);
-            } else if (val.contains("S21") || val.contains("S26") || val.contains("Galaxy")) {
-                callback.setResult(TARGET_PRODUCT_NAME);
-            }
-        }
-    }
-
-    public static class HeaderImageHooker implements Hooker {
-        public static void before(@NonNull BeforeHookCallback callback) {
-            Object thiz = callback.getThisObject();
-            if (thiz == null) return;
-            try {
-                Context ctx = (Context) thiz.getClass().getMethod("getContext").invoke(thiz);
-                if (ctx != null) overwriteCachedDeviceImages(ctx);
             } catch (Throwable ignored) {}
         }
     }
@@ -143,51 +138,53 @@ public class MainHook extends XposedModule {
     private void hookDeviceImageResources() {
         try {
             for (Method m : Resources.class.getDeclaredMethods()) {
-                if ("getDrawable".equals(m.getName()) || "getDrawableForDensity".equals(m.getName())) hook(m, ResourceDrawableHooker.class);
+                if ("getDrawable".equals(m.getName()) || "getDrawableForDensity".equals(m.getName())) {
+                    hook(m).intercept(chain -> {
+                        List<Object> args = chain.getArgs();
+                        Object thiz = chain.getThisObject();
+                        if (thiz instanceof Resources && args != null && !args.isEmpty() && args.get(0) instanceof Integer) {
+                            Resources res = (Resources) thiz;
+                            try {
+                                String entry = res.getResourceEntryName((Integer) args.get(0)).toLowerCase();
+                                if (entry.contains("device_image") || entry.contains("about_phone_device") || entry.contains("sec_device_info") || entry.contains("my_device_image")) {
+                                    Bitmap bmp = getS25UltraBitmap(res);
+                                    if (bmp != null) return new BitmapDrawable(res, bmp);
+                                }
+                            } catch (Throwable ignored) {}
+                        }
+                        return chain.proceed();
+                    });
+                }
             }
             for (Method m : ImageView.class.getDeclaredMethods()) {
-                if ("setImageDrawable".equals(m.getName()) || "setImageBitmap".equals(m.getName())) hook(m, ImageViewHooker.class);
+                if ("setImageDrawable".equals(m.getName()) || "setImageBitmap".equals(m.getName())) {
+                    hook(m).intercept(chain -> {
+                        Object thiz = chain.getThisObject();
+                        if (thiz instanceof ImageView) {
+                            ImageView iv = (ImageView) thiz;
+                            if (iv.getId() > 0) {
+                                try {
+                                    String idName = iv.getResources().getResourceEntryName(iv.getId()).toLowerCase();
+                                    if (idName.contains("device_image") || idName.contains("phone_image") || idName.contains("device_img")) {
+                                        Bitmap bmp = getS25UltraBitmap(iv.getResources());
+                                        List<Object> args = chain.getArgs();
+                                        if (bmp != null && args != null && !args.isEmpty()) {
+                                            Object firstArg = args.get(0);
+                                            if (firstArg instanceof Drawable) {
+                                                return chain.proceed(new Object[]{new BitmapDrawable(iv.getResources(), bmp)});
+                                            } else if (firstArg instanceof Bitmap) {
+                                                return chain.proceed(new Object[]{bmp});
+                                            }
+                                        }
+                                    }
+                                } catch (Throwable ignored) {}
+                            }
+                        }
+                        return chain.proceed();
+                    });
+                }
             }
         } catch (Throwable ignored) {}
-    }
-
-    public static class ResourceDrawableHooker implements Hooker {
-        public static void after(@NonNull AfterHookCallback callback) {
-            Object argsObj = callback.getArgs();
-            if (argsObj == null || Array.getLength(argsObj) == 0) return;
-            Object firstArg = Array.get(argsObj, 0);
-            if (!(firstArg instanceof Integer)) return;
-            Resources res = (Resources) callback.getThisObject();
-            if (res == null) return;
-            try {
-                String entry = res.getResourceEntryName((Integer) firstArg).toLowerCase();
-                if (entry.contains("device_image") || entry.contains("about_phone_device") || entry.contains("sec_device_info") || entry.contains("my_device_image")) {
-                    Bitmap bmp = getS25UltraBitmap(res);
-                    if (bmp != null) callback.setResult(new BitmapDrawable(res, bmp));
-                }
-            } catch (Throwable ignored) {}
-        }
-    }
-
-    public static class ImageViewHooker implements Hooker {
-        public static void before(@NonNull BeforeHookCallback callback) {
-            Object thiz = callback.getThisObject();
-            if (!(thiz instanceof ImageView)) return;
-            ImageView iv = (ImageView) thiz;
-            if (iv.getId() <= 0) return;
-            try {
-                String idName = iv.getResources().getResourceEntryName(iv.getId()).toLowerCase();
-                if (idName.contains("device_image") || idName.contains("phone_image") || idName.contains("device_img")) {
-                    Bitmap bmp = getS25UltraBitmap(iv.getResources());
-                    Object argsObj = callback.getArgs();
-                    if (bmp != null && argsObj != null && Array.getLength(argsObj) > 0) {
-                        Object firstArg = Array.get(argsObj, 0);
-                        if (firstArg instanceof Drawable) Array.set(argsObj, 0, new BitmapDrawable(iv.getResources(), bmp));
-                        else if (firstArg instanceof Bitmap) Array.set(argsObj, 0, bmp);
-                    }
-                }
-            } catch (Throwable ignored) {}
-        }
     }
 
     private static void overwriteCachedDeviceImages(Context ctx) {
