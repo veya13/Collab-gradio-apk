@@ -13,6 +13,20 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
+      - name: Fix AndroidManifest
+        run: |
+          python3 -c '
+          xml = """<?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://android.com">
+              <application android:label="S25 Ultra Spoof" android:hasCode="true">
+                  <meta-data android:name="xposedmodule" android:value="true" />
+                  <meta-data android:name="xposeddescription" android:value="Spoof Product Name Model Name dan Foto Perangkat ke Galaxy S25 Ultra" />
+                  <meta-data android:name="xposedminversion" android:value="100" />
+              </application>
+          </manifest>"""
+          open("app/src/main/AndroidManifest.xml", "w").write(xml)
+          '
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
